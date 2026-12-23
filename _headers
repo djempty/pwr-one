@@ -81,6 +81,7 @@
 
 /picker-8e08e29746cd570ed53f3bc0/*
   X-Robots-Tag: noindex, nofollow, noarchive
-  Cache-Control: no-store
+  Cache-Control: no-store, no-transform
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
