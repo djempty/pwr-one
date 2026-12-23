@@ -78,3 +78,9 @@
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
 /scrabble/*
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
+
+/picker-8e08e29746cd570ed53f3bc0/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
