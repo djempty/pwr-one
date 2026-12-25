@@ -94,3 +94,4 @@ aside svg,footer svg{width:1.2em;height:1.2em;flex:none;fill:none;stroke:current
 #rack.sorting button{position:relative;transition:translate .12s ease-out}
 #rack.sorting .lifted{cursor:grabbing;z-index:2;transition:none;transform:rotate(-4deg);box-shadow:0 4px #be8042,0 10px 12px #32190988}
 @media(prefers-reduced-motion:reduce){#rack.sorting button{transition:none}}
+#msg a,dialog a{text-decoration:underline; text-underline-offset:.16em}

@@ -158,7 +158,10 @@ function render(note){
  sel=sel==i?-1:i;tone(510);render()
  })))
  $('msg').textContent=note||(g.end?result():g.wait?(g.log.length?'Ivy is thinking…':'Ivy goes first…'):sel>=0?'Tap a square for '+(g.r[sel]=='?'?'your blank':g.r[sel]):ids.length?m.n!=null?m.w+'  +'+m.n:m:g.log.length?(g.log.length===1?'Ivy opened: ':'Ivy: ')+g.log.at(-1):'Paul starts · Cover ★ with 2+ tiles.')
- if(!note&&!busy&&sel<0&&!ids.length&&g.log.length&&player(g.log.length-1)==="Ivy") linkWords()
+ if(!note&&!busy&&sel<0){
+  if(ids.length&&m.n!=null) $('msg').innerHTML=linkedMove(m.w+' +'+m.n)
+  else if(!ids.length&&g.log.length) $('msg').innerHTML='<span>'+(g.log.length===1?'Ivy opened: ':'Ivy: ')+linkedMove(g.log.at(-1))+'</span>'
+ }
  $('play').textContent=g.end?'New game':g.wait?'…':m.n!=null?'Play +'+m.n:ids.length?'Check':g.bag.length?'Swap':'Pass'
  $('sound').innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 9H6L12 4V20L6 15H2Z '+(data.mute?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 4Q26 12 19 20')+'"/></svg>'
 }
@@ -200,7 +203,7 @@ function advance(){
  g.p+=(!g.r?c:0)-p;g.c+=(!g.bot?p:0)-c
  g.summary=(stalled?'Stalled':'Played out')+' · Before adjustment: '+g.before.join(' – ')+'<br>Unplayed: Paul '+p+' · Ivy '+c
  g.end=true;data.past.unshift(new Date().toLocaleDateString()+' · '+g.level+' · '+g.p+' – '+g.c)
- show(result(),'Paul '+g.p+' · Ivy '+g.c+'<p>'+player(n-1)+': '+g.log.at(-1)+'</p>'+g.summary,{'New game':choose})
+ show(result(),'Paul '+g.p+' · Ivy '+g.c+'<p>'+player(n-1)+': '+linkedMove(g.log.at(-1))+'</p>'+g.summary,{'New game':choose})
  }
  render()
  if(g.wait)ivyTimer=setTimeout(reply,550)
@@ -211,7 +214,7 @@ function show(title,html,buttons={}){
  D.showModal()
 }
 function choose(){show('New game',g.end?'Choose Ivy’s level.':'Choosing a level replaces this match.',Object.fromEntries(['Easy','Club','Expert'].map(l=>[l,()=>start(l)])))}
-function historyView(){show('Scorebook','<b>Paul vs Ivy · '+g.level+'</b><p>'+g.log.map((l,i)=>player(i)+' · '+l).join('<br>')+'</p>'+(g.summary||'')+'<p><b>Finished matches · Paul – Ivy</b><p>'+(data.past.join('<br>')||'No results yet.')+'</p>')}
+function historyView(){show('Scorebook','<b>Paul vs Ivy · '+g.level+'</b><p>'+g.log.map((l,i)=>player(i)+' · '+linkedMove(l)).join('<br>')+'</p>'+(g.summary||'')+'<p><b>Finished matches · Paul – Ivy</b><p>'+(data.past.join('<br>')||'No results yet.')+'</p>')}
 $('close').onclick=()=>D.close()
 $('history').onclick=historyView
 $('menu').onclick=()=>show('Paul’s Word Club','Opponent: Ivy · '+g.level,{'Resume board':()=>D.close(),'New game':choose,Scorebook:historyView,Hint:()=>{
@@ -222,7 +225,7 @@ $('menu').onclick=()=>show('Paul’s Word Club','Opponent: Ivy · '+g.level,{'Re
  t[i]=[...g.r].findIndex((a,j)=>a==physical(m.b[i])&&!Object.values(t).includes(j))}
  D.close();render(m?null:'No play found. '+$('play').textContent+' this turn.')
 }})
-$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Drag letters along your tray to rearrange them. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Includes uncommon words. <a href="license.txt">MIT license</a>')
+$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Drag letters along your tray to rearrange them. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Excludes VAE and SED. Word links open Merriam-Webster’s Scrabble Finder; this local list is not the official dictionary and can differ. <a href="license.txt">MIT license</a>')
 $('sound').onclick=()=>{data.mute=!data.mute;tone();render()}
 $('undo').onclick=()=>{reset();render()}
 $('shuffle').onclick=()=>{
@@ -244,30 +247,32 @@ function swapMenu(){
  }
 }
 $('play').onclick=()=>g.end?choose():g.wait?null:Object.keys(t).length?submit():swapMenu()
-fetch('words.txt').then(r=>r.text()).then(s=>{
- words=new Set(s.trim().split(' '));if(!words.has('CLUB'))throw Error()
+fetch('words.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
+ words=new Set(s.trim().split(/\s+/))
+ // Verified Finder exceptions to the bundled Letterpress list.
+ words.delete('SED');words.delete('VAE')
+ if(!words.has('CLUB')||!words.has('TE')||[...words].some(w=>!/^[A-Z]{2,15}$/.test(w)))throw Error()
  prefix=new Set(['']);for(let w of words)for(let i=1;i<w.length;i++)prefix.add(w.slice(0,i))
  if(!Array.isArray(data?.past))data={past:[],mute:false}
  if(data.game&&(typeof data.game.bag!='string'||data.game.b?.length!==225)){data.legacyGame=data.game;delete data.game}
  if(data.game){g=data.game;g.starter??='Paul';advance()}else start('Club')
 }).catch(()=>{$('msg').textContent='Could not open game. Reload to retry.'})
 
-function linkWords(){
- const entry=g.log.at(-1)
- if(!/^[A-Z]+(?: · [A-Z]+)* \+\d+$/.test(entry))return
+function linkedMove(entry){
+ if(entry==='Passed'||entry==='Swapped')return entry
+ if(!/^[A-Z]+(?:\s*·\s*[A-Z]+)*\s+\+\d+$/.test(entry))return 'Unknown move'
  const line=document.createElement('span')
- line.append(g.log.length===1?'Ivy opened: ':'Ivy: ')
  for(const part of entry.split(/([A-Z]+)/)){
   if(!/^[A-Z]+$/.test(part)){line.append(part);continue}
   const link=document.createElement('a')
   link.textContent=part
-  link.href='https://www.merriam-webster.com/dictionary/'+encodeURIComponent(part.toLowerCase())
+  link.href='https://scrabble.merriam.com/finder/'+part.toLowerCase()
   link.target='_blank'
   link.rel='noopener noreferrer'
-  link.title='Look up '+part+' in Merriam-Webster (new tab)'
+  link.title='Check '+part+' in the Scrabble Word Finder (new tab)'
   line.append(link)
  }
- $('msg').replaceChildren(line)
+ return line.outerHTML
 }
 
 const rack=$('rack')
