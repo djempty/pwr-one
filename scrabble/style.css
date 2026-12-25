@@ -84,7 +84,11 @@ aside svg,footer svg{width:1.2em;height:1.2em;flex:none;fill:none;stroke:current
 
 #msg a{color:#13566a;font-weight:bold;text-underline-offset:.16em}
 #rack{position:relative}
-#rack button{touch-action:pan-y;cursor:grab;-webkit-touch-callout:none;user-select:none}
+#rack button{touch-action:pan-y;cursor:grab}
+#rack button,#rack button *,#board button,#board button *{
+ -webkit-user-select:none;user-select:none;
+ -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
 #rack .used{cursor:pointer}
 #rack.sorting::before{content:"";position:absolute;left:var(--slot);width:12.8%;height:76%;border-radius:10%;background:#512708;outline:2px dashed #ffdb74}
 #rack.sorting button{position:relative;transition:translate .12s ease-out}
