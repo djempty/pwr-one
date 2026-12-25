@@ -81,3 +81,12 @@ article button:disabled{opacity:.45}
 
 #history,#shuffle,#undo{display:inline-flex;align-items:center;justify-content:center;gap:.34em}
 aside svg,footer svg{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#msg a{color:#13566a;font-weight:bold;text-underline-offset:.16em}
+#rack{position:relative}
+#rack button{touch-action:pan-y;cursor:grab;-webkit-touch-callout:none;user-select:none}
+#rack .used{cursor:pointer}
+#rack.sorting::before{content:"";position:absolute;left:var(--slot);width:12.8%;height:76%;border-radius:10%;background:#512708;outline:2px dashed #ffdb74}
+#rack.sorting button{position:relative;transition:translate .12s ease-out}
+#rack.sorting .lifted{cursor:grabbing;z-index:2;transition:none;transform:rotate(-4deg);box-shadow:0 4px #be8042,0 10px 12px #32190988}
+@media(prefers-reduced-motion:reduce){#rack.sorting button{transition:none}}

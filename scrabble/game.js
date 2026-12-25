@@ -130,6 +130,7 @@ function preview(){
  return {b,ids,m:check(b,ids)}
 }
 function render(note){
+ cancelDrag()
  save()
  let {b,ids,m}=preview(),busy=g.wait||g.end
  $('p').textContent=g.p;$('c').textContent=g.c
@@ -157,6 +158,7 @@ function render(note){
  sel=sel==i?-1:i;tone(510);render()
  })))
  $('msg').textContent=note||(g.end?result():g.wait?(g.log.length?'Ivy is thinking…':'Ivy goes first…'):sel>=0?'Tap a square for '+(g.r[sel]=='?'?'your blank':g.r[sel]):ids.length?m.n!=null?m.w+'  +'+m.n:m:g.log.length?(g.log.length===1?'Ivy opened: ':'Ivy: ')+g.log.at(-1):'Paul starts · Cover ★ with 2+ tiles.')
+ if(!note&&!busy&&sel<0&&!ids.length&&g.log.length&&player(g.log.length-1)==="Ivy") linkWords()
  $('play').textContent=g.end?'New game':g.wait?'…':m.n!=null?'Play +'+m.n:ids.length?'Check':g.bag.length?'Swap':'Pass'
  $('sound').innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 9H6L12 4V20L6 15H2Z '+(data.mute?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 4Q26 12 19 20')+'"/></svg>'
 }
@@ -220,7 +222,7 @@ $('menu').onclick=()=>show('Paul’s Word Club','Opponent: Ivy · '+g.level,{'Re
  t[i]=[...g.r].findIndex((a,j)=>a==physical(m.b[i])&&!Object.values(t).includes(j))}
  D.close();render(m?null:'No play found. '+$('play').textContent+' this turn.')
 }})
-$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Includes uncommon words. <a href="license.txt">MIT license</a>')
+$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Drag letters along your tray to rearrange them. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Includes uncommon words. <a href="license.txt">MIT license</a>')
 $('sound').onclick=()=>{data.mute=!data.mute;tone();render()}
 $('undo').onclick=()=>{reset();render()}
 $('shuffle').onclick=()=>{
@@ -249,3 +251,73 @@ fetch('words.txt').then(r=>r.text()).then(s=>{
  if(data.game&&(typeof data.game.bag!='string'||data.game.b?.length!==225)){data.legacyGame=data.game;delete data.game}
  if(data.game){g=data.game;g.starter??='Paul';advance()}else start('Club')
 }).catch(()=>{$('msg').textContent='Could not open game. Reload to retry.'})
+
+function linkWords(){
+ const entry=g.log.at(-1)
+ if(!/^[A-Z]+(?: · [A-Z]+)* \+\d+$/.test(entry))return
+ const line=document.createElement('span')
+ line.append(g.log.length===1?'Ivy opened: ':'Ivy: ')
+ for(const part of entry.split(/([A-Z]+)/)){
+  if(!/^[A-Z]+$/.test(part)){line.append(part);continue}
+  const link=document.createElement('a')
+  link.textContent=part
+  link.href='https://www.merriam-webster.com/dictionary/'+encodeURIComponent(part.toLowerCase())
+  link.target='_blank'
+  link.rel='noopener noreferrer'
+  link.title='Look up '+part+' in Merriam-Webster (new tab)'
+  line.append(link)
+ }
+ $('msg').replaceChildren(line)
+}
+
+const rack=$('rack')
+let drag
+function cancelDrag(){
+ if(!drag)return
+ rack.classList.remove('sorting')
+ for(const button of drag.tiles){
+  button.style.removeProperty('translate')
+  button.classList.remove('lifted')
+ }
+ drag=null
+}
+rack.onpointerdown=e=>{
+ const button=e.target.closest('button')
+ if(!button||drag||!e.isPrimary||e.button!==0||g.wait||g.end||button.matches('.used'))return
+ const tiles=[...rack.children],from=tiles.indexOf(button)
+ if(tiles.length<2)return
+ button.setPointerCapture(e.pointerId)
+ drag={tiles,from,to:from,x:e.clientX,id:e.pointerId,step:tiles[1].offsetLeft-tiles[0].offsetLeft}
+}
+rack.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const {tiles,from,x,step}=drag,dx=e.clientX-x
+ if(!drag.active&&Math.abs(dx)<7)return
+ drag.active=true
+ rack.classList.add('sorting')
+ const to=drag.to=Math.max(0,Math.min(tiles.length-1,from+Math.round(dx/step)))
+ tiles.forEach((button,i)=>{
+  const shift=i>from&&i<=to?-step:i<from&&i>=to?step:0
+  button.classList.toggle('lifted',i===from)
+  if(i!==from)button.style.translate=shift+'px'
+ })
+ rack.style.setProperty('--slot',tiles[to].offsetLeft+'px')
+ tiles[from].style.translate=Math.max(-from*step,Math.min(dx,(tiles.length-1-from)*step))+'px -22px'
+}
+rack.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const {from,to,tiles,active}=drag
+ cancelDrag()
+ if(!active)return
+ // Map indices, not letters: identical tiles can have different assignments.
+ const order=tiles.map((_,i)=>i)
+ order.splice(to,0,...order.splice(from,1))
+ g.r=order.map(i=>g.r[i]).join('')
+ sel=order.indexOf(sel)
+ for(const cell in t)t[cell]=order.indexOf(t[cell])
+ // Replace the captured button before its synthetic click can select it.
+ render()
+}
+rack.onlostpointercapture=rack.onpointercancel=e=>{
+ if(drag?.id===e.pointerId)cancelDrag()
+}
