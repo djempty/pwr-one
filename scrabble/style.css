@@ -95,3 +95,8 @@ aside svg,footer svg{width:1.2em;height:1.2em;flex:none;fill:none;stroke:current
 #rack.sorting .lifted{cursor:grabbing;z-index:2;transition:none;transform:rotate(-4deg);box-shadow:0 4px #be8042,0 10px 12px #32190988}
 @media(prefers-reduced-motion:reduce){#rack.sorting button{transition:none}}
 #msg a,dialog a{text-decoration:underline; text-underline-offset:.16em}
+.ivyMove{display:flex;align-items:center;justify-content:center;gap:2cqw;font-size:3.8cqw}
+.ivyMove span{overflow-wrap:anywhere}
+.ivyMove .challenge,article .quiet,article .challenge{background:#e0eeee;color:#13566a;box-shadow:none;border:1px solid #13566a55}
+.ivyMove .challenge{flex:none;border-radius:20px;padding:6px 9px;font:bold 3.6cqw var(--sans);min-height:32px}
+article a{color:#13566a;font-weight:bold}

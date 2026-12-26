@@ -92,7 +92,7 @@ function search(r,level){
    if(touch&&ids.length&&!b[j]&&words.has(w)){
     let m=check(b,ids)
     let v=level=='Expert'?m.n:Math.random()*(level=='Easy'?1:m.n**2)
-    if(m.n!=null&&v>rank){rank=v;best={...m,b:b.slice(),left,ids:ids.slice()}}
+    if(m.n!=null&&v>rank&&!m.w.split(" · ").some(w=>g.rejected?.includes(w))){rank=v;best={...m,b:b.slice(),left,ids:ids.slice()}}
    }
    if(j<0||!prefix.has(w))return
    let next=step(j,d)
@@ -162,6 +162,11 @@ function render(note){
   if(ids.length&&m.n!=null) $('msg').innerHTML=linkedMove(m.w+' +'+m.n)
   else if(!ids.length&&g.log.length) $('msg').innerHTML='<span>'+(g.log.length===1?'Ivy opened: ':'Ivy: ')+linkedMove(g.log.at(-1))+'</span>'
  }
+ if(!note&&available()){
+  const msg=$('msg')
+  msg.innerHTML=(g.end?'<strong>'+result()+'</strong>':'')+'<div class="ivyMove"><span>Ivy: '+linkedMove(g.log.at(-1))+'</span></div>'
+  msg.lastChild.append(challengeButton())
+ }
  $('play').textContent=g.end?'New game':g.wait?'…':m.n!=null?'Play +'+m.n:ids.length?'Check':g.bag.length?'Swap':'Pass'
  $('sound').innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 9H6L12 4V20L6 15H2Z '+(data.mute?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 4Q26 12 19 20')+'"/></svg>'
 }
@@ -172,6 +177,7 @@ function result(){
 function submit(swap=null){
  let {m,b}=preview()
  if(!swap&&m.n==null)return render(m)
+ delete g.challenge
  if(!swap){g.b=b;g.p+=m.n}
  g.log.push(swap?(swap.size?'Swapped':'Passed'):m.w+' +'+m.n)
  if(swap){
@@ -184,12 +190,14 @@ function submit(swap=null){
 function reply(){
  if(!g.wait)return
  let move=search(g.bot,g.level)
+ delete g.challenge
+ if(move)g.challenge={version:1,before:structuredClone(g),past:data.past.slice()}
  if(move){g.b=move.b;g.last=move.ids;g.c+=move.n}
  g.bot=move?fill(move.left):exchange(g.bot);g.log.push(move?move.w+' +'+move.n:canSwap(g.bot)?'Swapped':'Passed')
- tone(290);advance()
+ tone(290);advance(g.challenge)
 }
 function player(i){return (i%2===0)===(g.starter==='Ivy')?'Ivy':'Paul'}
-function advance(){
+function advance(fresh){
  clearTimeout(ivyTimer)
  const n=g.log.length
  g.turn=1+Math.floor(n/2)
@@ -205,6 +213,8 @@ function advance(){
  g.end=true;data.past.unshift(new Date().toLocaleDateString()+' · '+g.level+' · '+g.p+' – '+g.c)
  show(result(),'Paul '+g.p+' · Ivy '+g.c+'<p>'+player(n-1)+': '+linkedMove(g.log.at(-1))+'</p>'+g.summary,{'New game':choose})
  }
+ if(fresh&&fresh===g.challenge)fresh.after=position(g)
+ if(done&&available()&&D.open)D.querySelector('article').prepend(challengeButton())
  render()
  if(g.wait)ivyTimer=setTimeout(reply,550)
 }
@@ -225,7 +235,7 @@ $('menu').onclick=()=>show('Paul’s Word Club','Opponent: Ivy · '+g.level,{'Re
  t[i]=[...g.r].findIndex((a,j)=>a==physical(m.b[i])&&!Object.values(t).includes(j))}
  D.close();render(m?null:'No play found. '+$('play').textContent+' this turn.')
 }})
-$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Drag letters along your tray to rearrange them. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Excludes VAE and SED. Word links open Merriam-Webster’s Scrabble Finder; this local list is not the official dictionary and can differ. <a href="license.txt">MIT license</a>')
+$('help').onclick=()=>show('How to play','A coin flip picks who starts. Cover the pink ★ (double word) with at least two letters. Drag letters along your tray to rearrange them. Tap a letter, then a square. Tap a placed letter to lift it or Recall to clear your draft.<p>Build across or down in one unbroken line touching old letters. Every new word must be listed, including side words.</p><b>DL</b> Double letter score · <b>TL</b> Triple letter score<br><b>DW</b> Double word score · <b>TW</b> Triple word score<p>Add tile values for each word, including side words. Only new tiles activate bonuses, in every word they form. Apply letter bonuses first, then multiply the word by each word bonus.</p><p>100 tiles: 98 letters and two blanks. Each player draws seven. Tap ◇ and a square to choose a letter. Blue blanks always score zero. Shuffle freely. Play seven tiles for 50 extra points. Instead of playing, pass or exchange up to the bag count. Six consecutive passes or exchanges end a stalled game. Otherwise play until the bag and one rack are empty.</p><p>Subtract each rack’s value. Whoever went out also collects the other rack’s value. Ties go to the higher pre-adjustment score. Find a hint or change difficulty with ☰. Turns save locally.</p>Challenge Ivy’s latest play before taking your turn. Recall any draft first. Check the disputed word manually, then reject it to undo the whole move and have Ivy try again.<p>English list: an-array-of-english-words (Letterpress), 2–11 letters. Excludes VAE and SED. Word links open Merriam-Webster’s Scrabble Finder; this local list is not the official dictionary and can differ. <a href="license.txt">MIT license</a>')
 $('sound').onclick=()=>{data.mute=!data.mute;tone();render()}
 $('undo').onclick=()=>{reset();render()}
 $('shuffle').onclick=()=>{
@@ -257,6 +267,53 @@ fetch('words.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.t
  if(data.game&&(typeof data.game.bag!='string'||data.game.b?.length!==225)){data.legacyGame=data.game;delete data.game}
  if(data.game){g=data.game;g.starter??='Paul';advance()}else start('Club')
 }).catch(()=>{$('msg').textContent='Could not open game. Reload to retry.'})
+
+// One checkpoint per Ivy play. Rack order can change without ending a turn.
+function position(game){
+ const {challenge,r,...state}=game
+ return JSON.stringify([state,[...r].sort().join(''),data.past])
+}
+function available(){
+ const x=g.challenge
+ return x?.version===1&&!g.wait&&player(g.log.length-1)==='Ivy'&&
+  x.after===position(g)&&x.before?.wait&&x.before.log?.length===g.log.length-1&&
+  Array.isArray(x.before.b)&&x.before.b.length===225&&typeof x.before.bot==="string"&&typeof x.before.bag==="string"&&typeof x.before.r==="string"&&/^([A-Z]+ · )*[A-Z]+ \+\d+$/.test(g.log.at(-1))&&Array.isArray(x.past)&&!Object.keys(t).length&&sel<0
+}
+function challengeButton(){
+ const button=document.createElement('button')
+ button.className='challenge'
+ button.textContent='Challenge'
+ button.onclick=dispute
+ return button
+}
+function dispute(){
+ if(!available())return
+ const x=g.challenge
+ const choices=[...new Set(g.log.at(-1).split(' +')[0].split(' · '))]
+ show('Challenge Ivy','Choose the word you dispute. Check it yourself in Merriam-Webster’s Scrabble Finder.')
+ const article=D.querySelector('article')
+ for(const word of choices){
+  const pick=document.createElement('button')
+  pick.textContent=word
+  pick.onclick=()=>{
+   show('Check '+word,'<p><a target="_blank" rel="noopener noreferrer" href="https://scrabble.merriam.com/finder/'+word.toLowerCase()+'">Open '+word+' in Scrabble Finder ↗</a></p>No automatic check. If the word is not playable, undo Ivy’s entire move ('+linkedMove(g.log.at(-1))+'). Ivy will try again without '+word+' for the rest of this match.',{
+    'Cancel':()=>D.close(),
+    ['Reject '+word+' & replay']:()=>{
+     if(!D.open||g.challenge!==x||!available())return
+     data.game=g=x.before
+     data.past=x.past
+     g.rejected=[...(g.rejected||[]),word]
+     reset();D.close();advance()
+    }
+   })
+   article.querySelector('button').className='quiet'
+  }
+  article.append(pick)
+ }
+ const cancel=document.createElement('button')
+ cancel.className='quiet';cancel.textContent='Cancel';cancel.onclick=()=>D.close()
+ article.append(cancel)
+}
 
 function linkedMove(entry){
  if(entry==='Passed'||entry==='Swapped')return entry
